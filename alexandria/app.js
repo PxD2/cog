@@ -227,9 +227,9 @@ async function showArticle(slug, hi) {
 
 // ------------------------------------------------------------------ read aloud with sentence highlight
 let speaking = null;
-function stopSpeaking() { P.hush(); if (speaking) { speaking.stop = true; speechSynthesis.cancel(); document.querySelectorAll(".s.speak").forEach(x => x.classList.remove("speak")); speaking = null; } }
+function stopSpeaking() { P.hush(); if (speaking) { speaking.stop = true; if (speaking.audio) speaking.audio.pause(); speechSynthesis.cancel(); document.querySelectorAll(".s.speak").forEach(x => x.classList.remove("speak")); speaking = null; } }
 function speak(root, btn) {
-  if (!("speechSynthesis" in window)) { btn.textContent = "No voice on this device"; return; }
+  if (!("speechSynthesis" in window) && !T.config().voice) { btn.textContent = "No voice on this device"; return; }
   if (speaking) { stopSpeaking(); btn.textContent = "▶ Read to me"; return; }
   const ss = [...root.querySelectorAll(".s")];
   const job = speaking = { stop: false };
@@ -241,10 +241,23 @@ function speak(root, btn) {
     const el = ss[i++];
     el.classList.add("speak");
     el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    const u = new SpeechSynthesisUtterance(el.textContent);
-    u.rate = (state.level === "young" ? 0.92 : 1) * CF.get().rate;
-    u.onend = next; u.onerror = next;
-    speechSynthesis.speak(u);
+    const browserVoice = () => {
+      const u = new SpeechSynthesisUtterance(el.textContent);
+      u.rate = (state.level === "young" ? 0.92 : 1) * CF.get().rate;
+      u.onend = next; u.onerror = next;
+      speechSynthesis.speak(u);
+    };
+    // Lemonade voice when it's on; the browser voice if the server is off or busy
+    T.voiceClip(el.textContent).then(url => {
+      if (job.stop) return;
+      if (!url) return browserVoice();
+      const au = new Audio(url);
+      au.playbackRate = CF.get().rate;
+      job.audio = au;
+      au.onended = () => { URL.revokeObjectURL(url); next(); };
+      au.onerror = () => { URL.revokeObjectURL(url); browserVoice(); };
+      au.play().catch(browserVoice);
+    });
   };
   next();
 }
@@ -436,21 +449,32 @@ async function ask(text) {
     wait.innerHTML = esc(r.text).replace(/\[(\d+\.\d+)\]/g, '<a href="#/m/$1">[$1]</a>').replace(/\n/g, "<br>") +
       (r.cites || []).map(c => `<blockquote>${esc(c.t)}${c.who ? ` <span class="fine">— ${esc(c.who)}</span>` : ""}<a href="${sentHref(c)}" title="${esc(c.title)}">${c.a}</a></blockquote>`).join("") +
       ((r.actions || []).length ? `<div class="acts">${r.actions.map(a => `<a href="${a.href}">${esc(a.label)}</a>`).join("")}</div>` : "") +
-      (r.model ? `<small>written by ${esc(r.model)} on base1 from the passages above</small>` : r.note ? `<small>${esc(r.note)}</small>` : "");
+      (r.model ? `<small>written by ${esc(r.model)} locally from the passages above</small>` : r.note ? `<small>${esc(r.note)}</small>` : "");
   } catch (e) { wait.textContent = "Couldn't reach the library just now."; }
 }
 $("#ask").onsubmit = e => { e.preventDefault(); const v = $("#askIn").value; $("#askIn").value = ""; ask(v); };
 // settings
 const cfg = T.config();
-$("#useModel").checked = cfg.useModel; $("#ollamaUrl").value = cfg.url;
+let kind = cfg.kind, server = cfg.kind === "ollama" ? "Ollama" : cfg.kind ? "Lemonade" : "";
+$("#useModel").checked = cfg.useModel; $("#ollamaUrl").value = cfg.url; $("#useVoice").checked = cfg.voice;
 if (cfg.model) $("#ollamaModel").innerHTML = `<option>${esc(cfg.model)}</option>`;
-const saveCfg = () => { T.saveConfig({ url: $("#ollamaUrl").value || "http://localhost:11434", model: $("#ollamaModel").value, useModel: $("#useModel").checked });
-  $("#tutorMode").textContent = $("#useModel").checked && $("#ollamaModel").value ? `library + ${$("#ollamaModel").value}` : "answers only from the library"; };
-$("#useModel").onchange = saveCfg; $("#ollamaModel").onchange = saveCfg;
+const saveCfg = () => {
+  T.saveConfig({ url: $("#ollamaUrl").value || T.LEMONADE_URL, model: $("#ollamaModel").value, useModel: $("#useModel").checked,
+    kind, voice: $("#useVoice").checked && (kind || "").startsWith("openai:") });
+  const on = $("#useModel").checked && $("#ollamaModel").value;
+  $("#tutorMode").textContent = on ? `library + ${$("#ollamaModel").value}${server ? " on " + server : ""}` : "answers only from the library";
+};
+$("#useModel").onchange = saveCfg; $("#ollamaModel").onchange = saveCfg; $("#useVoice").onchange = saveCfg;
 $("#ollamaTest").onclick = async () => {
-  try { const ms = await T.models($("#ollamaUrl").value || "http://localhost:11434");
-    $("#ollamaModel").innerHTML = ms.map(m => `<option>${esc(m)}</option>`).join(""); $("#useModel").checked = true; saveCfg(); msg("ai", `Connected to base1: ${ms.length} models.`); }
-  catch (e) { msg("ai", "Couldn't reach Ollama. On base1, run it with OLLAMA_ORIGINS=https://pxd2.github.io (and open this page on base1)."); }
+  try {
+    const c = await T.connect($("#ollamaUrl").value || T.LEMONADE_URL);
+    kind = c.kind; server = c.server;
+    $("#ollamaModel").innerHTML = c.models.map(m => `<option>${esc(m)}</option>`).join("");
+    $("#useModel").checked = c.models.length > 0; saveCfg();
+    msg("ai", `Connected to ${c.server}: ${c.models.length} chat model${c.models.length === 1 ? "" : "s"}.${c.server === "Ollama" ? "" : " Tick the voice box to hear articles in the Lemonade voice."}`);
+  } catch (e) {
+    msg("ai", "Couldn't reach a local AI server. Start Lemonade (lemonade-server serve) on this computer, or Ollama with OLLAMA_ORIGINS=https://pxd2.github.io, then press Connect again.");
+  }
 };
 saveCfg();
 msg("ai", "Ask me anything. I only answer from the library, and every line I quote shows its address, so you can check it.");

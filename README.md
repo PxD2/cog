@@ -26,7 +26,12 @@ A modern encyclopedia built only from these packs: articles at two reading level
 timeline, atlas, primary sources, media (films, recordings, photos, maps streamed from the archive), instant search over every sentence, and a tutor that answers only from the library
 (each quote shows its address). "Enter the Hall" opens a 3D Great Hall; in a VR headset browser it becomes WebXR.
 COG numbers stay hidden until you press `#`. Articles: `sections/encyclopedia/` (published by `tools/publish_articles.py`).
-Optional: the tutor can use base1's Ollama (start it with `OLLAMA_ORIGINS=https://pxd2.github.io`).
+Optional: the tutor and read-aloud run on [Lemonade](https://lemonade-server.ai/), AMD's open-source local AI server
+(OpenAI-compatible; ROCm, Vulkan or Ryzen AI NPU). Start `lemonade-server serve`, load a chat model and `kokoro-v1`,
+open the tutor's ⚙, press **Connect**, and tick the voice box. Answers are still written only from library passages, with
+their addresses. Ollama (`OLLAMA_ORIGINS=https://pxd2.github.io ollama serve`) still works as a fallback.
+The Library Desk (`tools/library_desk.py`) uses Lemonade first too (`LEMONADE_URL`, default `http://127.0.0.1:13305/api/v1`),
+with tool calls, then Ollama.
 
 ## Hall of Presidents
 

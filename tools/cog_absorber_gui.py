@@ -602,7 +602,7 @@ class Window(QMainWindow):
             self.model.addItem(m, m)
         self.model.addItem("No model — quick answers only (status · 1042 · 1042.3 · log)", "")
         if not ms:
-            self.say("Library Desk: Ollama is not answering on this PC, so only quick answers work. Start it with: ollama serve")
+            self.say("Library Desk: no local AI server is answering on this PC, so only quick answers work. Start Lemonade (lemonade-server serve) or Ollama (ollama serve).")
 
     def _desk_clear(self):
         self.chat.clear()

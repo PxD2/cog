@@ -1,18 +1,64 @@
 // Alexandria tutor — answers only from the library. Every sentence it quotes carries its COG address,
-// so a reader can always open the exact source. Optional: a local model on base1 (Ollama) writes the reply,
-// still fed only the passages found here.
+// so a reader can always open the exact source. Optional: a local model writes the reply, still fed only
+// the passages found here. Default server is Lemonade (AMD's open-source local AI server, OpenAI-compatible,
+// ROCm / Vulkan / NPU); Ollama still works as a fallback. Lemonade can also read articles aloud.
 import * as C from "./core.js";
 
 const cfgKey = "alexandria.tutor";
+export const LEMONADE_URL = "http://localhost:13305";
+const DEFAULTS = { url: LEMONADE_URL, model: "", useModel: false, kind: "", voice: false, voiceName: "" };
 export function config() {
-  try { return Object.assign({ url: "http://localhost:11434", model: "", useModel: false }, JSON.parse(localStorage.getItem(cfgKey) || "{}")); }
-  catch (e) { return { url: "http://localhost:11434", model: "", useModel: false }; }
+  try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(cfgKey) || "{}")); }
+  catch (e) { return Object.assign({}, DEFAULTS); }
 }
 export function saveConfig(c) { try { localStorage.setItem(cfgKey, JSON.stringify(c)); } catch (e) {} }
 
-export async function models(url) {
-  const r = await fetch(url.replace(/\/$/, "") + "/api/tags", { signal: AbortSignal.timeout(3000) });
-  return ((await r.json()).models || []).map(m => m.name).filter(n => !n.includes("embed"));
+const base = url => (url || LEMONADE_URL).replace(/\/+$/, "").replace(/\/(api\/)?v1$/, "");
+const notChat = n => !/embed|whisper|kokoro|tts|stt|rerank|sd-|stable-diffusion|flux/i.test(n);
+
+// Finds the server and lists its chat models. Tries Lemonade (/api/v1), then any OpenAI-style server (/v1),
+// then Ollama (/api/tags). Returns { kind, models } where kind is "openai" + path, or "ollama".
+export async function connect(url) {
+  const b = base(url);
+  for (const path of ["/api/v1", "/v1"]) {
+    try {
+      const r = await fetch(b + path + "/models", { signal: AbortSignal.timeout(3000) });
+      if (!r.ok) continue;
+      const j = await r.json();
+      const ms = (j.data || []).map(m => m.id).filter(notChat);
+      return { kind: "openai:" + path, models: ms, server: path === "/api/v1" ? "Lemonade" : "OpenAI-compatible" };
+    } catch (e) {}
+  }
+  const r = await fetch(b + "/api/tags", { signal: AbortSignal.timeout(3000) });
+  return { kind: "ollama", models: ((await r.json()).models || []).map(m => m.name).filter(n => !n.includes("embed")), server: "Ollama" };
+}
+export async function models(url) { return (await connect(url)).models; }
+
+async function chat(cfg, messages) {
+  const b = base(cfg.url);
+  if ((cfg.kind || "").startsWith("openai:")) {
+    const r = await fetch(b + cfg.kind.slice(7) + "/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: cfg.model, stream: false, temperature: 0.2, messages }), signal: AbortSignal.timeout(120000) });
+    const j = await r.json();
+    return j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : "";
+  }
+  const r = await fetch(b + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model: cfg.model, stream: false, options: { temperature: 0.2 }, messages }), signal: AbortSignal.timeout(120000) });
+  const m = (await r.json()).message;
+  return m ? m.content : "";
+}
+
+// Lemonade text-to-speech (OpenAI /audio/speech). Returns an object URL for one sentence, or null so the
+// caller falls back to the browser's own voice.
+export async function voiceClip(text, cfg = config()) {
+  if (!cfg.voice || !(cfg.kind || "").startsWith("openai:")) return null;
+  try {
+    const r = await fetch(base(cfg.url) + cfg.kind.slice(7) + "/audio/speech", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: cfg.voiceName || "kokoro-v1", input: text, voice: cfg.voiceId || "coral", response_format: "mp3" }),
+      signal: AbortSignal.timeout(30000) });
+    if (!r.ok) return null;
+    return URL.createObjectURL(await r.blob());
+  } catch (e) { return null; }
 }
 
 function pick(sents, level, n) {
@@ -90,11 +136,8 @@ export async function answer(q, ctx = {}) {
     try {
       const passages = cites.concat(pick(sents, null, 10)).slice(0, 10).map(s => `[${s.a}] (${s.title}) ${s.t}`).join("\n");
       const sys = `You are the Alexandria tutor for students (K-12). Answer ONLY from the passages below. Quote addresses like [1042.3] after facts you use. If the passages do not answer it, say the library does not cover that yet. ${simple ? "Use very simple words for a young reader." : "Be clear and short."}\n\nPassages:\n${passages}`;
-      const r2 = await fetch(cfg.url.replace(/\/$/, "") + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: cfg.model, stream: false, options: { temperature: 0.2 }, messages: [{ role: "system", content: sys }, { role: "user", content: text }] }),
-        signal: AbortSignal.timeout(120000) });
-      const m = (await r2.json()).message;
-      if (m && m.content) { res.text = m.content.trim(); res.model = cfg.model; }
+      const out = await chat(cfg, [{ role: "system", content: sys }, { role: "user", content: text }]);
+      if (out) { res.text = out.trim(); res.model = cfg.model; }
     } catch (e) { res.note = "Local model not reachable — answered from the library directly."; }
   }
   return res;

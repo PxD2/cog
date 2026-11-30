@@ -15,7 +15,8 @@ Standard library only.
 """
 from __future__ import annotations
 
-import json, re, sys, threading, urllib.request
+import json
+import os, re, sys, threading, urllib.request
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -24,7 +25,9 @@ sys.path.insert(0, str(HERE))
 import cog_absorber as A        # noqa: E402
 import archives as AR           # noqa: E402
 
-OLLAMA = "http://127.0.0.1:11434"
+OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
+# Lemonade: AMD's open-source local AI server (OpenAI-compatible; ROCm, Vulkan or Ryzen AI NPU). Tried first.
+LEMONADE = os.environ.get("LEMONADE_URL", "http://127.0.0.1:13305/api/v1").rstrip("/")
 PREFERRED = ["gpt-oss:20b", "qwen3.6:27b", "qwen2.5:14b", "hermes3:8b", "llama3.1:latest", "llama3.2:latest", "mistral:latest"]
 MAX_STEPS = 6
 
@@ -144,7 +147,7 @@ class Desk:
     def __init__(self, reader: Reader | None = None, hooks: dict | None = None, chat=None, fetcher=None, model: str = ""):
         self.reader = reader or Reader()
         self.h = hooks or {}
-        self._chat = chat or self._ollama_chat
+        self._chat = chat or self._chat_any
         self.fetcher = fetcher
         self.model = model
         self.history: list[dict] = []
@@ -152,15 +155,51 @@ class Desk:
         self.tools = self._tool_specs()
 
     # ---- models
+    backend = ""            # "lemonade" or "ollama", set by models()
+
     @staticmethod
     def models() -> list[str]:
+        """Chat models on this PC: Lemonade first, then Ollama."""
+        names: list[str] = []
         try:
-            with urllib.request.urlopen(OLLAMA + "/api/tags", timeout=4) as r:
-                names = [m["name"] for m in json.loads(r.read()).get("models", [])]
+            with urllib.request.urlopen(LEMONADE + "/models", timeout=4) as r:
+                names = [m["id"] for m in json.loads(r.read()).get("data", [])]
+            names = [n for n in names if not re.search(r"embed|whisper|kokoro|tts|rerank|sd-|flux", n, re.I)]
+            Desk.backend = "lemonade"
         except Exception:
-            return []
-        names = [n for n in names if "embed" not in n]
+            try:
+                with urllib.request.urlopen(OLLAMA + "/api/tags", timeout=4) as r:
+                    names = [m["name"] for m in json.loads(r.read()).get("models", [])]
+                names = [n for n in names if "embed" not in n]
+                Desk.backend = "ollama"
+            except Exception:
+                Desk.backend = ""
+                return []
         return sorted(names, key=lambda n: (PREFERRED.index(n) if n in PREFERRED else 99, n))
+
+    def _chat_any(self, messages: list[dict], tools: list[dict]) -> dict:
+        if Desk.backend == "lemonade":
+            return self._lemonade_chat(messages, tools)
+        return self._ollama_chat(messages, tools)
+
+    def _lemonade_chat(self, messages: list[dict], tools: list[dict]) -> dict:
+        """OpenAI-style chat with tool calls against Lemonade; returns an Ollama-shaped message."""
+        out = []
+        for m in messages:
+            m = dict(m)
+            if m.get("tool_calls"):
+                m["tool_calls"] = [{"id": c.get("id") or f"call_{i}", "type": "function",
+                                    "function": {"name": c["function"]["name"],
+                                                 "arguments": c["function"]["arguments"] if isinstance(c["function"].get("arguments"), str)
+                                                 else json.dumps(c["function"].get("arguments") or {})}}
+                                   for i, c in enumerate(m["tool_calls"])]
+            if m.get("role") == "tool":
+                m.pop("tool_name", None)
+            out.append(m)
+        body = json.dumps({"model": self.model, "messages": out, "tools": tools, "stream": False, "temperature": 0.2}).encode()
+        req = urllib.request.Request(LEMONADE + "/chat/completions", data=body, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return json.loads(r.read())["choices"][0]["message"]
 
     def _ollama_chat(self, messages: list[dict], tools: list[dict]) -> dict:
         body = json.dumps({"model": self.model, "messages": messages, "tools": tools, "stream": False,
@@ -342,7 +381,7 @@ class Desk:
     def ask(self, text: str, on_step=lambda s: None) -> str:
         if not self.model:
             q = self.quick(text)
-            return q if q is not None else ("No local model is running. Start Ollama on base1 (ollama serve), "
+            return q if q is not None else ("No local model is running. Start Lemonade (lemonade-server serve) or Ollama (ollama serve) on this PC, "
                                             "or ask: status · 1042 · 1042.3 · log")
         self.history.append({"role": "user", "content": text})
         msgs = [{"role": "system", "content": SYSTEM}] + self.history[-16:]
@@ -357,7 +396,8 @@ class Desk:
                 answer = (msg.get("content") or "").strip()
                 self.history.append({"role": "assistant", "content": answer})
                 return answer or "(no answer)"
-            for c in calls:
+            for i, c in enumerate(calls):
+                c.setdefault("id", f"call_{len(msgs)}_{i}")
                 fn = c.get("function", {})
                 name, args = fn.get("name", ""), fn.get("arguments") or {}
                 if isinstance(args, str):
@@ -367,7 +407,7 @@ class Desk:
                         args = {}
                 on_step(f"→ {name}({', '.join(f'{k}={v!r}' for k, v in args.items())})")
                 result = self.call(name, args)
-                msgs.append({"role": "tool", "content": result, "tool_name": name})
+                msgs.append({"role": "tool", "content": result, "tool_name": name, "tool_call_id": c.get("id") or ""})
         answer = "I hit the step limit; here is where I got to. Ask me to keep going."
         self.history.append({"role": "assistant", "content": answer})
         return answer
