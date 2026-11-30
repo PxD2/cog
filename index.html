@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>COG — Library of Meanings</title>
 <style>
-:root{--bg:#0c0e12;--panel:#161a22;--ink:#e6e8ec;--muted:#8b929a;--accent:#6ea8fe;--line:#252a33;--ok:#7dcea0}
+:root{--bg:#0b0b0d;--panel:#18181b;--ink:#f2f2f4;--muted:#8b8c93;--accent:#ff2b20;--line:#2a2a2e;--ok:#ff2b20}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;min-height:100vh}
+body{font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;min-height:100vh}
 header{padding:1.1rem 1.4rem;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 header h1{font-size:1.15rem;font-weight:600;letter-spacing:.03em}
 header .tag{font-size:.72rem;color:var(--muted);margin-top:.15rem}
@@ -19,7 +19,7 @@ main{display:grid;grid-template-columns:200px 1fr;min-height:calc(100vh - 64px)}
 aside{border-right:1px solid var(--line);padding:.9rem;background:var(--panel)}
 aside h2{font-size:.65rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 .6rem}
 .room{display:block;width:100%;text-align:left;background:transparent;border:none;color:var(--ink);padding:.5rem .55rem;border-radius:6px;cursor:pointer;font-size:.88rem;margin-bottom:.2rem}
-.room:hover,.room.active{background:#1e232c;color:var(--accent)}
+.room:hover,.room.active{background:#2a2a2e;color:var(--accent)}
 .section{padding:1.3rem;overflow:auto}
 .hero{margin-bottom:1.3rem}
 .hero h2{font-size:1.35rem;margin-bottom:.3rem}
@@ -27,37 +27,49 @@ aside h2{font-size:.65rem;text-transform:uppercase;letter-spacing:.09em;color:va
 .grid{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.9rem;cursor:pointer;transition:border-color .15s}
 .card:hover{border-color:var(--accent)}
-.card .id{font-family:ui-monospace,monospace;font-size:.72rem;color:var(--accent);margin-bottom:.3rem}
+.card .id{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.72rem;color:var(--accent);margin-bottom:.3rem}
 .card h3{font-size:.95rem;margin-bottom:.3rem}
 .card .keys{font-size:.78rem;color:var(--muted)}
 .detail{display:none;margin-top:1.3rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1.1rem}
 .detail.open{display:block}
 .detail h3{margin-bottom:.4rem}
-.addr{font-family:ui-monospace,monospace;background:#0f1218;padding:.3rem .55rem;border-radius:4px;font-size:.82rem;display:inline-block;margin-bottom:.9rem;color:var(--ok)}
+.addr{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;background:#111113;padding:.3rem .55rem;border-radius:4px;font-size:.82rem;display:inline-block;margin-bottom:.9rem;color:var(--ok)}
 .variants{list-style:none}
 .variants li{padding:.4rem 0;border-bottom:1px solid var(--line);display:flex;gap:.7rem;align-items:baseline}
 .variants li:last-child{border-bottom:none}
-.variants .idx{font-family:ui-monospace,monospace;font-size:.72rem;color:var(--muted);min-width:1.7rem}
+.variants .idx{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.72rem;color:var(--muted);min-width:1.7rem}
 .fast{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.8rem}
 .fast a{font-size:.76rem;color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:.22rem .5rem;border-radius:4px}
 .fast a:hover{border-color:var(--accent)}
 .doc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1.1rem;margin-top:1rem;max-width:58rem}
 .doc p{margin:0 0 .9rem;line-height:1.7}
 .doc .s{cursor:help;border-radius:3px}
-.doc .s:hover{background:#1e2a3d}
-.doc .s.on{background:#22324a}
-.tip{font-family:ui-monospace,monospace;font-size:.78rem;color:var(--ok);margin:.3rem 0 .8rem}
+.doc .s:hover{background:#2a2a2e}
+.doc .s.on{background:#e10600}
+.tip{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.78rem;color:var(--ok);margin:.3rem 0 .8rem}
 .go{display:flex;gap:.4rem;margin-top:.5rem}
-.go input{width:100%;background:#0f1218;border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:.3rem .45rem;font-family:ui-monospace,monospace}
-.go button,.more{background:#1e232c;border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:.3rem .6rem;cursor:pointer}
+.go input{width:100%;background:#111113;border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:.3rem .45rem;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace}
+.go button,.more{background:#2a2a2e;border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:.3rem .6rem;cursor:pointer}
 .stats{display:flex;gap:1.6rem;flex-wrap:wrap;margin:.6rem 0 1rem}
-.stats b{display:block;font-family:ui-monospace,monospace;font-size:1.3rem;color:var(--ok)}
+.stats b{display:block;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:1.3rem;color:var(--ok)}
 .stats span{font-size:.72rem;color:var(--muted)}
 .trust{font-size:.78rem;color:var(--muted);margin-top:.4rem}
 footer{padding:.9rem 1.4rem;border-top:1px solid var(--line);font-size:.72rem;color:var(--muted)}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style id="pxd2-scheme">
+/* pxd2.com scheme */
+body{font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+h1,h2,h3,h4{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+code,pre,kbd,samp{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace}
+::selection{background:#e10600;color:#fff}
+.pxd2-topbar{display:flex;align-items:center;gap:14px;padding:10px 18px;background:#000;border-bottom:1px solid #2a2a2e;position:relative;z-index:50}
+.pxd2-topbar img{height:34px!important;width:auto!important;max-width:none!important;max-height:none!important;object-fit:contain!important;display:block;border:0!important;border-radius:0!important;margin:0!important}
+.pxd2-topbar a.home{margin-left:auto;color:#9a9ca3;text-decoration:none;font:600 12px/1 'JetBrains Mono',ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+.pxd2-topbar a.home:hover{color:#ff2b20}
+</style>
 </head>
-<body>
+<body><div class="pxd2-topbar"><a href="https://pxd2.com/" aria-label="PXD2 home"><img src="/assets/pxd2-logo.webp" alt="PXD2 Studios" height="34"></a><a class="home" href="https://pxd2.com/">pxd2.com</a></div>
 <header>
   <div>
     <h1>COG</h1>
@@ -152,7 +164,7 @@ function entrance() {
       <div class="card" data-go="english"><div class="id">Hall</div><h3>English</h3><div class="keys">inquiry · status · sitrep</div></div>
       <div class="card" data-go="physics"><div class="id">Wing</div><h3>Physics</h3><div class="keys">force · energy · gravity · relativity · quantum</div></div>
       <div class="card" data-go="philosophy"><div class="id">Wing</div><h3>Philosophy</h3><div class="keys">existence · knowledge · ethics · free will · truth</div></div>
-      <a class="card" href="alexandria/" style="text-decoration:none;color:inherit;border-color:#c9a227"><div class="id">Open</div><h3>Alexandria</h3><div class="keys">the encyclopedia · tutor · timeline · atlas · VR hall</div></a>
+      <a class="card" href="alexandria/" style="text-decoration:none;color:inherit;border-color:#e10600"><div class="id">Open</div><h3>Alexandria</h3><div class="keys">the encyclopedia · tutor · timeline · atlas · VR hall</div></a>
       <div class="card" data-go="loc"><div class="id">1000+</div><h3>Library of Congress</h3><div class="keys">absorbed texts · law · the Reformers</div></div>
     </div>`;
   bindCards();
@@ -278,5 +290,6 @@ document.getElementById("jump").onkeydown = e => { if (e.key === "Enter") jump()
 document.querySelectorAll("nav button, .room").forEach(b => { b.onclick = () => go(b.dataset.go); });
 entrance();
 </script>
+<script src="/assets/rocm-cert.js" data-pos="br" data-mpos="edge" defer></script>
 </body>
 </html>
