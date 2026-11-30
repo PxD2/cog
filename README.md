@@ -27,7 +27,8 @@ timeline, atlas, primary sources, media (films, recordings, photos, maps streame
 (each quote shows its address). "Enter the Hall" opens a 3D Great Hall; in a VR headset browser it becomes WebXR.
 COG numbers stay hidden until you press `#`. Articles: `sections/encyclopedia/` (published by `tools/publish_articles.py`).
 Optional: the tutor and read-aloud run on [Lemonade](https://lemonade-server.ai/), AMD's open-source local AI server
-(OpenAI-compatible; ROCm, Vulkan or Ryzen AI NPU). Start `lemonade-server serve`, load a chat model and `kokoro-v1`,
+(OpenAI-compatible; ROCm, Vulkan or Ryzen AI NPU). Start it with `LEMONADE_ALLOWED_ORIGINS=https://pxd2.github.io lemonade-server serve`
+(the variable lets this web page reach the local server), load a chat model and `kokoro-v1`,
 open the tutor's ⚙, press **Connect**, and tick the voice box. Answers are still written only from library passages, with
 their addresses. Ollama (`OLLAMA_ORIGINS=https://pxd2.github.io ollama serve`) still works as a fallback.
 The Library Desk (`tools/library_desk.py`) uses Lemonade first too (`LEMONADE_URL`, default `http://127.0.0.1:13305/api/v1`),

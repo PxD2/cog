@@ -66,7 +66,7 @@
     <label><input type="checkbox" id="useModel"> Let a local model write the answers (still only from library passages)</label>
     <div class="row"><input id="ollamaUrl" placeholder="http://localhost:13305"><select id="ollamaModel"></select><button id="ollamaTest">Connect</button></div>
     <label><input type="checkbox" id="useVoice"> Read aloud with the Lemonade voice (Kokoro) instead of the browser voice</label>
-    <p class="fine">Runs on <a href="https://lemonade-server.ai/" target="_blank" rel="noopener">Lemonade</a>, AMD's open-source local AI server (ROCm, Vulkan or Ryzen AI NPU). Install it, load a chat model and <code>kokoro-v1</code>, then press Connect. Ollama on <code>http://localhost:11434</code> also works. Nothing leaves your machine; without a server the tutor still answers straight from the library.</p>
+    <p class="fine">Runs on <a href="https://lemonade-server.ai/" target="_blank" rel="noopener">Lemonade</a>, AMD's open-source local AI server (ROCm, Vulkan or Ryzen AI NPU). Install it, start it with <code>LEMONADE_ALLOWED_ORIGINS=https://pxd2.github.io</code> so this page may talk to it, load a chat model and <code>kokoro-v1</code>, then press Connect. Ollama on <code>http://localhost:11434</code> also works. Nothing leaves your machine; without a server the tutor still answers straight from the library.</p>
   </div>
   <div id="chat" class="chat"></div>
   <div class="chips" id="chips"></div>

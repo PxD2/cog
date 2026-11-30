@@ -473,7 +473,7 @@ $("#ollamaTest").onclick = async () => {
     $("#useModel").checked = c.models.length > 0; saveCfg();
     msg("ai", `Connected to ${c.server}: ${c.models.length} chat model${c.models.length === 1 ? "" : "s"}.${c.server === "Ollama" ? "" : " Tick the voice box to hear articles in the Lemonade voice."}`);
   } catch (e) {
-    msg("ai", "Couldn't reach a local AI server. Start Lemonade (lemonade-server serve) on this computer, or Ollama with OLLAMA_ORIGINS=https://pxd2.github.io, then press Connect again.");
+    msg("ai", "Couldn't reach a local AI server. Start Lemonade on this computer with LEMONADE_ALLOWED_ORIGINS=https://pxd2.github.io (lemonade-server serve), or Ollama with OLLAMA_ORIGINS=https://pxd2.github.io, then press Connect again.");
   }
 };
 saveCfg();
